@@ -1,5 +1,7 @@
-from rest_framework import serializers
 from django.contrib.auth.models import User
+from django.contrib.auth import authenticate
+from rest_framework import serializers
+from rest_framework.authtoken.serializers import AuthTokenSerializer
 
 
 class RegistrationSerializer(serializers.ModelSerializer):
@@ -49,3 +51,25 @@ class RegistrationSerializer(serializers.ModelSerializer):
         account.save()
 
         return account
+
+
+class CustomLoginSerializer(AuthTokenSerializer):
+    username = None
+    email = serializers.EmailField(write_only=True)
+
+    def validate(self, attrs):
+        email = attrs.get('email')
+        password = attrs.get('password')
+
+        try:
+            user = User.objects.get(email__iexact=email)
+        except User.DoesNotExist:
+            raise serializers.ValidationError('Unable to log in with provided credentials.')
+
+        user = authenticate(request=self.context.get('request'), username=user.username, password=password)
+
+        if not user:
+            raise serializers.ValidationError('Unable to log in with provided credentials.')
+
+        attrs['user'] = user
+        return attrs
