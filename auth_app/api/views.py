@@ -1,7 +1,7 @@
 from rest_framework.views import APIView
 from rest_framework.authtoken.views import ObtainAuthToken
 from rest_framework.authtoken.models import Token
-from rest_framework.permissions import AllowAny
+from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
 from rest_framework import status
 from .serializers import RegistrationSerializer, CustomLoginSerializer
@@ -44,3 +44,23 @@ class CustomLoginView(ObtainAuthToken):
             'fullname': user.username,
             'email': user.email
         })
+
+
+class LogoutView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def post(self, request):
+        token = Token.objects.filter(user=request.user).first()
+
+        if not token:
+            return Response({'error': 'Logout failed. No token found.'}, status=status.HTTP_400_BAD_REQUEST)
+
+        try:
+            token.delete()
+        except Exception:
+            return Response(
+                {'error': 'Logout failed. Token could not be deleted.'},
+                status=status.HTTP_500_INTERNAL_SERVER_ERROR
+            )
+
+        return Response({'detail': 'You are logged out. Your token was deleted.'}, status=status.HTTP_200_OK)
