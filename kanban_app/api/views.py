@@ -2,9 +2,9 @@ from django.contrib.auth.models import User
 from rest_framework import viewsets, status, generics
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
-from ..models import Board
+from ..models import Board, Task
 from .permissions import IsBoardOwnerOrReadOnly
-from .serializers import BoardSerializer, EmailCheckSerializer
+from .serializers import BoardSerializer, EmailCheckSerializer, TaskSerializer
 
 
 class BoardViewSet(viewsets.ModelViewSet):
@@ -37,4 +37,8 @@ class EmailCheckView(generics.GenericAPIView):
 
         return Response(serializer.data, status=status.HTTP_200_OK) 
 
-        
+
+class TaskViewSet(viewsets.ModelViewSet):
+    queryset = Task.objects.all()
+    serializer_class = TaskSerializer
+    permission_classes = [IsAuthenticated]
