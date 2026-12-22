@@ -4,6 +4,9 @@ from ..models import Board, Task
 
 
 class MemberFieldSerializer(serializers.PrimaryKeyRelatedField):
+    def use_pk_only_optimization(self):
+        return False
+
     def to_representation(self, value):
         return {
             'id': value.id,
@@ -12,9 +15,52 @@ class MemberFieldSerializer(serializers.PrimaryKeyRelatedField):
         }
 
 
+class TaskSerializer(serializers.ModelSerializer):
+    assignee = MemberFieldSerializer(read_only=True)
+    reviewer = MemberFieldSerializer(read_only=True)
+    assignee_id = serializers.PrimaryKeyRelatedField(
+        queryset=User.objects.all(),
+        source='assignee',
+        write_only=True,
+        allow_null=True,
+        required=False
+    )
+    reviewer_id = serializers.PrimaryKeyRelatedField(
+        queryset=User.objects.all(),
+        source='reviewer',
+        write_only=True,
+        allow_null=True,
+        required=False
+    )
+
+    class Meta:
+        model = Task
+        fields = ['id', 'board', 'title', 'description', 'assignee',
+                  'reviewer', 'assignee_id', 'reviewer_id', 'due_date', 'priority', 'status']
+
+    def validate(self, data):
+        board = data.get('board', self.instance.board if self.instance else None)
+        assignee = data.get('assignee', self.instance.assignee if self.instance else None)
+        reviewer = data.get('reviewer', self.instance.reviewer if self.instance else None)
+        request = self.context.get('request')
+
+        if board:
+            if request and not board.members.filter(id=request.user.id).exists():
+                raise serializers.ValidationError({'board': 'You are not a member of this board.'})
+
+            if assignee and not board.members.filter(id=assignee.id).exists():
+                raise serializers.ValidationError({'assignee_id': 'Assignee must be a member of this board.'})
+
+            if reviewer and not board.members.filter(id=reviewer.id).exists():
+                raise serializers.ValidationError({'reviewer_id': 'Reviewer must be a member of this board.'})
+
+        return data
+
+
 class BoardSerializer(serializers.ModelSerializer):
     owner_id = serializers.IntegerField(read_only=True)
     members = MemberFieldSerializer(queryset=User.objects.all(), many=True)
+    tasks = TaskSerializer(many=True, read_only=True)
     member_count = serializers.SerializerMethodField()
     ticket_count = serializers.SerializerMethodField()
     tasks_to_do_count = serializers.SerializerMethodField()
@@ -22,21 +68,22 @@ class BoardSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = Board
-        fields = ['id', 'title', 'owner_id', 'members', 'member_count', 'ticket_count', 'tasks_to_do_count', 'tasks_high_prio_count']
+        fields = ['id', 'title', 'owner_id', 'members', 'member_count',
+                  'ticket_count', 'tasks_to_do_count', 'tasks_high_prio_count', 'tasks']
         read_only_fields = ['id', 'owner_id']
 
     def get_member_count(self, obj):
         return obj.members.count()
 
     def get_ticket_count(self, obj):
-        return obj.task.count()
+        return obj.tasks.count()
 
     def get_tasks_to_do_count(self, obj):
-        return obj.task.filter(status='to-do').count()
+        return obj.tasks.filter(status='to-do').count()
 
     def get_tasks_high_prio_count(self, obj):
-        return obj.task.filter(priority='high').count()
-    
+        return obj.tasks.filter(priority='high').count()
+
 
 class EmailCheckSerializer(serializers.ModelSerializer):
     fullname = serializers.CharField(source='username', read_only=True)
@@ -44,9 +91,3 @@ class EmailCheckSerializer(serializers.ModelSerializer):
     class Meta:
         model = User
         fields = ['id', 'fullname', 'email']
-
-
-class TaskSerializer(serializers.ModelSerializer):
-    class Meta:
-        model = Task
-        fields = ['id', 'board', 'title', 'description', 'assignee', 'reviewer', 'due_date', 'priority', 'status']

@@ -39,6 +39,8 @@ class EmailCheckView(generics.GenericAPIView):
 
 
 class TaskViewSet(viewsets.ModelViewSet):
-    queryset = Task.objects.all()
     serializer_class = TaskSerializer
     permission_classes = [IsAuthenticated]
+
+    def get_queryset(self):
+        return Task.objects.filter(board__members=self.request.user)
