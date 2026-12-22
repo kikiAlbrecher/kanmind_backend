@@ -1,9 +1,10 @@
-from rest_framework import viewsets, status
+from django.contrib.auth.models import User
+from rest_framework import viewsets, status, generics
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from ..models import Board
 from .permissions import IsBoardOwnerOrReadOnly
-from .serializers import BoardSerializer
+from .serializers import BoardSerializer, EmailCheckSerializer
 
 
 class BoardViewSet(viewsets.ModelViewSet):
@@ -20,3 +21,20 @@ class BoardViewSet(viewsets.ModelViewSet):
     def perform_update(self, serializer):
         board = serializer.save()
         board.members.add(board.owner)
+
+
+class EmailCheckView(generics.GenericAPIView):
+    serializer_class = EmailCheckSerializer
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request):
+        email = request.query_params.get('email', '').strip()
+        user = User.objects.filter(email__iexact=email).first()
+
+        if not user:
+            return Response({'error': 'This email does not exist.'}, status=status.HTTP_404_NOT_FOUND)
+        serializer = self.get_serializer(user)
+
+        return Response(serializer.data, status=status.HTTP_200_OK) 
+
+        
