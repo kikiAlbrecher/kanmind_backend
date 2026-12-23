@@ -1,11 +1,12 @@
 from django.contrib.auth.models import User
+from django.shortcuts import get_object_or_404
 from rest_framework import viewsets, status, generics
 from rest_framework.decorators import action
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from ..models import Board, Task
 from .permissions import IsBoardOwnerOrReadOnly
-from .serializers import BoardSerializer, EmailCheckSerializer, TaskSerializer
+from .serializers import BoardSerializer, EmailCheckSerializer, TaskSerializer, CommentSerializer
 
 
 class BoardViewSet(viewsets.ModelViewSet):
@@ -57,3 +58,30 @@ class TaskViewSet(viewsets.ModelViewSet):
         tasks = self.get_queryset().filter(reviewer=request.user)
         serializer = self.get_serializer(tasks, many=True)
         return Response(serializer.data, status=status.HTTP_200_OK)
+
+    @action(detail=True, methods=['get', 'post'], url_path='comments')
+    def comments(self, request, pk=None):
+        task = self.get_object()
+
+        if request.method == 'GET':
+            comments = task.comments.all()
+            serializer = CommentSerializer(comments, many=True)
+            return Response(serializer.data)
+
+        serializer = CommentSerializer(data=request.data)
+        if serializer.is_valid():
+            serializer.save(task=task, author=request.user)
+            return Response(serializer.data, status=status.HTTP_201_CREATED)
+        return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+
+    @action(detail=True, methods=['delete'], url_path=r'comments/(?P<comment_id>[^/.]+)')
+    def delete_comment(self, request, pk=None, comment_id=None):
+        task = self.get_object()
+        comment = get_object_or_404(task.comments, pk=comment_id)
+
+        if comment.author != request.user and task.board.owner != request.user:
+            return Response({'detail': 'You do not have the permission to delete this comment.'}, status=status.HTTP_403_FORBIDDEN)
+
+        comment.delete()
+        return Response(status=status.HTTP_204_NO_CONTENT)
+

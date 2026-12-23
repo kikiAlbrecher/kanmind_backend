@@ -1,6 +1,6 @@
 from django.contrib.auth.models import User
 from rest_framework import serializers
-from ..models import Board, Task
+from ..models import Board, Task, Comment
 
 
 class MemberFieldSerializer(serializers.PrimaryKeyRelatedField):
@@ -13,6 +13,16 @@ class MemberFieldSerializer(serializers.PrimaryKeyRelatedField):
             'fullname': value.username,
             'email': value.email
         }
+
+
+class CommentSerializer(serializers.ModelSerializer):
+    author = serializers.CharField(source='author.username', read_only=True)
+    created_at = serializers.DateTimeField(read_only=True)
+
+    class Meta:
+        model = Comment
+        fields = ['id', 'task', 'author', 'created_at', 'content']
+        read_only_fields = ['id', 'task', 'author', 'created_at']
 
 
 class TaskSerializer(serializers.ModelSerializer):
@@ -32,11 +42,13 @@ class TaskSerializer(serializers.ModelSerializer):
         allow_null=True,
         required=False
     )
+    comments = CommentSerializer(many=True, read_only=True)
+    comments_count = serializers.SerializerMethodField()
 
     class Meta:
         model = Task
-        fields = ['id', 'board', 'title', 'description', 'assignee',
-                  'reviewer', 'assignee_id', 'reviewer_id', 'due_date', 'priority', 'status']
+        fields = ['id', 'board', 'title', 'description', 'assignee', 'assignee_id',
+                  'reviewer', 'reviewer_id', 'due_date', 'priority', 'status', 'comments', 'comments_count']
 
     def validate(self, data):
         board = data.get(
@@ -61,6 +73,9 @@ class TaskSerializer(serializers.ModelSerializer):
                     {'reviewer_id': 'Reviewer must be a member of this board.'})
 
         return data
+
+    def get_comments_count(self, obj):
+        return obj.comments.count()
 
 
 class BoardSerializer(serializers.ModelSerializer):
