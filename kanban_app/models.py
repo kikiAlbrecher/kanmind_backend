@@ -1,6 +1,6 @@
+from datetime import date
 from django.db import models
 from django.contrib.auth.models import User
-from datetime import date
 
 
 class Board(models.Model):
