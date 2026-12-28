@@ -1,12 +1,12 @@
-# KanMind Backend
+# Kanmind Backend
 
-A REST API backend for the KanMind task management application, built with **Python, Django and Django REST Framework**.
+A REST API backend for the kanmind task management application, built with **Python, Django and Django REST Framework**.
 
 This repository contains **only the backend**, which I developed as a practice project. The frontend is a separate, pre-existing project and is not part of this repository.
 
 ## Related Frontend
 
-The existing KanMind frontend is available in a separate repository:
+The existing kanmind frontend is available in a separate repository:
 
 [KanMind Frontend – GitHub](https://github.com/Developer-Akademie-Backendkurs/project.KanMind)
 
@@ -34,6 +34,8 @@ The backend provides the API endpoints required by the frontend. The frontend it
 - Task comments
 - Access control for board owners and members
 - Email address lookup
+- PostgreSQL database for persistent storage
+- Input validation and error handling
 
 ## Requirements
 
@@ -52,7 +54,6 @@ git clone https://github.com/kikiAlbrecher/kanmind_backend
 cd .\backend\
 ```
 
-Replace the placeholders with your actual GitHub repository URL and folder name.
 
 ### 2. Create a virtual environment
 
@@ -194,7 +195,7 @@ Access to boards and tasks is controlled by user roles and board membership:
 
 ## Guest Account
 
-The frontend is configured to use the following guest login:
+The frontend should be configured to use the following guest login:
 
 ```text
 Email: guest@example.com
@@ -207,7 +208,7 @@ For local testing, make sure a Django user with these credentials exists in your
 
 ## License
 
-This backend project is licensed under the **MIT License**. See the [LICENSE](LICENSE) file for details.
+This backend project is licensed under the **MIT License**. See the [LICENSE](LICENSE.md) file for details.
 
 The related frontend repository has its own **DA License**. The frontend license is separate and is not replaced or modified by this backend's MIT License.
 
